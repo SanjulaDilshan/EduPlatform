@@ -1,36 +1,21 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { GraduationCap, LogOut, Menu, X } from "lucide-react";
-
-function getStoredUser() {
-  try {
-    const raw = localStorage.getItem("user");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+import { useAuth } from "../context/AuthContext";
 
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [, setAuthTick] = useState(0);
   const navigate = useNavigate();
-  useLocation();
-  const user = getStoredUser();
-
-  useEffect(() => {
-    const onStorage = () => setAuthTick((tick) => tick + 1);
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setAuthTick((tick) => tick + 1);
+    logout();
     setMobileOpen(false);
     navigate("/");
   };
+
+  const dashboardPath =
+    user?.role === "teacher" ? "/teacher-dashboard" : "/student-dashboard";
 
   const navLinkClass = ({ isActive }) =>
     `text-sm font-medium transition-colors ${
@@ -75,6 +60,12 @@ function Navbar() {
           <div className="hidden md:flex items-center gap-3">
             {user ? (
               <>
+                <Link
+                  to={dashboardPath}
+                  className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                >
+                  Dashboard
+                </Link>
                 <span className="text-sm text-slate-600">
                   Hi, <span className="font-semibold text-slate-900">{user.name}</span>
                   {user.role && (
@@ -158,14 +149,23 @@ function Navbar() {
 
           <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
             {user ? (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200"
-              >
-                <LogOut className="w-4 h-4" />
-                Sign out ({user.name})
-              </button>
+              <>
+                <Link
+                  to={dashboardPath}
+                  onClick={() => setMobileOpen(false)}
+                  className="w-full text-center px-4 py-2 rounded-lg text-sm font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
+                >
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign out ({user.name})
+                </button>
+              </>
             ) : (
               <>
                 <Link

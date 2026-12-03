@@ -1,67 +1,117 @@
-import { useState } from "react";
-import api from "../services/api";
+
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import "../auth.css";
 
 function Login() {
 
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+    const navigate = useNavigate();
+    const { login } = useAuth();
 
-    const handleLogin = async (e) => {
+    const [formData, setFormData] = useState({
+        email: "",
+        password: ""
+    });
+
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const handleChange = (e) => {
+        setFormData({
+            ...formData,
+            [e.target.name]: e.target.value
+        });
+    };
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
+        setError("");
+        setLoading(true);
+
         try {
-            const response = await api.post("/auth/login", {
-                email,
-                password
-            });
+            const response = await login(formData);
 
-            localStorage.setItem(
-                "token",
-                response.data.token
+            const role = response?.user?.role;
+
+            if (role === "teacher") {
+                navigate("/teacher-dashboard");
+
+            } else if (role === "student") {
+                navigate("/student-dashboard");
+
+            } else {
+                navigate("/");
+            }
+
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Login failed. Please try again."
             );
 
-            localStorage.setItem(
-                "user",
-                JSON.stringify(response.data.user)
-            );
-
-            alert("Login successful!");
-
-        } catch (error) {
-            alert(
-                error.response?.data?.message ||
-                "Login failed"
-            );
+        } finally {
+            setLoading(false);
         }
     };
 
     return (
-        <div>
-            <h1>EduPlatform Login</h1>
+        <div className="auth-container">
 
-            <form onSubmit={handleLogin}>
+            <div className="auth-card">
 
-                <input
-                    type="email"
-                    placeholder="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                />
+                <h1>Welcome Back</h1>
 
-                <input
-                    type="password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                />
+                <p>Login to continue learning with EduPlatform.</p>
 
-                <button type="submit">
-                    Login
-                </button>
+                {error && (
+                    <div className="error-message">
+                        {error}
+                    </div>
+                )}
 
-            </form>
+                <form onSubmit={handleSubmit}>
+
+                    <label>Email Address</label>
+
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        required
+                    />
+
+                    <label>Password</label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        required
+                    />
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                    >
+                        {loading ? "Logging in..." : "Login"}
+                    </button>
+
+                </form>
+
+                <p className="auth-link">
+                    Don't have an account?
+                    {" "}
+                    <Link to="/register">Register</Link>
+                </p>
+
+            </div>
+
         </div>
     );
 }
